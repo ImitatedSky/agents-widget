@@ -18,23 +18,12 @@ Requires Node.js and Claude Code.
 
 ```powershell
 git clone https://github.com/ImitatedSky/agents-widget "$HOME\.claude\skills\agents-widget"
-cd "$HOME\.claude\skills\agents-widget\desktop"
-npm install
+powershell -ExecutionPolicy Bypass -File "$HOME\.claude\skills\agents-widget\tools\install.ps1"
 ```
 
-If `node_modules/electron/dist` is missing afterwards (common behind a proxy), run `node node_modules/electron/install.js`; behind a proxy set `NODE_USE_ENV_PROXY=1` first.
+The script installs Electron, builds the jump-back helper (`focus-wt.exe`) and writes `~/.claude/agents-widget/config.json`. Behind a proxy, set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` first.
 
 Then open a **new** Claude Code session; the avatar starts. If you close it, type `/avatar` in any session.
-
-**Optional, jump back on click**: build `tools/focus-wt.cs` (command at the top of the file) and create `~/.claude/agents-widget/config.json` (UTF-8, no BOM). Keys are `CLAUDE_CODE_ENTRYPOINT` values; `front` lets the widget skip the bubble for the session you are looking at.
-
-```json
-{
-  "claude-vscode": ["C:/path/to/focus-wt.exe", "{title}", "vscode://anthropic.claude-code/open?session={id}"],
-  "cli": ["C:/path/to/focus-wt.exe", "{title}"],
-  "front": ["C:/path/to/focus-wt.exe", "{title}", "--front"]
-}
-```
 
 ## Using it
 

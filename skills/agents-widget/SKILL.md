@@ -13,7 +13,7 @@ A desktop mascot that shows the status of every Claude Code session and its back
 
 | The user wants | Do |
 |---|---|
-| First install | Run `npm install` in `<plugin root>/desktop`. Behind a proxy, Electron's postinstall downloads its binary from GitHub: set `NODE_USE_ENV_PROXY=1` so Node uses `HTTPS_PROXY`. If `node_modules/electron/dist` is missing afterwards, run `node node_modules/electron/install.js` |
+| First install or repair | Run `powershell -ExecutionPolicy Bypass -File "<plugin root>/tools/install.ps1"` (npm packages, Electron binary, focus-wt.exe, config.json; safe to re-run). Behind a proxy set `HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` first |
 | Start it (the avatar was closed) | Tell the user to type `/avatar` in any session; or run `"<plugin root>/desktop/node_modules/electron/dist/electron.exe" "<plugin root>/desktop" --ensure` (exits if already running) |
 | Start while developing | `npm start` in `<plugin root>/desktop` |
 | Stop | Right-click the avatar or the tray icon → Quit |
@@ -30,7 +30,7 @@ A desktop mascot that shows the status of every Claude Code session and its back
 | It shows up but no bubble pops | Notifications for that session are off (Settings → per-session notifications), or the user is looking at that session (it only changes colour) |
 | The avatar is gone | The app is not running: Start it |
 | High CPU | Cost is roughly proportional to frame rate (about 0.6–0.8% of one core per frame per second): Settings → Performance → Saver or Standard |
-| Clicking a bubble does not jump back | Check `~/.claude/agents-widget/config.json` (must be UTF-8 **without** BOM) and that `focus-wt.exe` exists at the path it names; jump attempts are logged in `~/.claude/agents-widget/error.log` |
+| Clicking a bubble does not jump back | Re-run `tools/install.ps1`; otherwise check `~/.claude/agents-widget/config.json` (UTF-8 **without** BOM) and the `focus-wt.exe` path in it; jump attempts are logged in `~/.claude/agents-widget/error.log` |
 
 ## When a session has not loaded the mod (handle it yourself, do not just tell the user to check)
 

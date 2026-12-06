@@ -18,23 +18,12 @@
 
 ```powershell
 git clone https://github.com/ImitatedSky/agents-widget "$HOME\.claude\skills\agents-widget"
-cd "$HOME\.claude\skills\agents-widget\desktop"
-npm install
+powershell -ExecutionPolicy Bypass -File "$HOME\.claude\skills\agents-widget\tools\install.ps1"
 ```
 
-裝完若沒有 `node_modules/electron/dist`（在 proxy 後面常見），補跑 `node node_modules/electron/install.js`；在 proxy 後面先設 `NODE_USE_ENV_PROXY=1`。
+腳本會裝好 Electron、編譯跳回對話用的 `focus-wt.exe`、寫好 `~/.claude/agents-widget/config.json`。在 proxy 後面先設 `HTTPS_PROXY` 和 `NODE_USE_ENV_PROXY=1`。
 
 接著**新開**一個 Claude Code 對話，角色就會出現。關掉後在任何對話輸入 `/avatar` 叫回來。
-
-**選用：點泡泡跳回對話**：編譯 `tools/focus-wt.cs`（指令在檔案開頭），再建 `~/.claude/agents-widget/config.json`（UTF-8、不要 BOM）。key 是 `CLAUDE_CODE_ENTRYPOINT` 的值；`front` 用來判斷你正在看的對話，那個對話就不冒泡泡。
-
-```json
-{
-  "claude-vscode": ["C:/path/to/focus-wt.exe", "{title}", "vscode://anthropic.claude-code/open?session={id}"],
-  "cli": ["C:/path/to/focus-wt.exe", "{title}"],
-  "front": ["C:/path/to/focus-wt.exe", "{title}", "--front"]
-}
-```
 
 ## 操作
 
