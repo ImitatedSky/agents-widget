@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>skin preview</title>
+<style>
+  body { margin: 0; background: #0b0f18; color: #8a91a8; font: 12px Consolas, monospace; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+  figure { margin: 0; text-align: center; }
+</style>
+<div class="row" id="row"></div>
+<script type="module">
+// 參數：skin、state、agents、from／to（秒）、n（格數）、scale、cursor=x,y、prev=先前狀態（測轉場）
+const q = new URLSearchParams(location.search)
+const key = q.get('skin'), state = q.get('state') || 'idle', agents = +(q.get('agents') || 0)
+const from = +(q.get('from') || 0), to = +(q.get('to') || 10), n = +(q.get('n') || 6), scale = +(q.get('scale') || 3)
+const cur = q.get('cursor') ? q.get('cursor').split(',').map(Number) : null
+const prev = q.get('prev')
+const mod = (await import(`./${key}.js`)).default
+const inst = mod.create()
+if (prev) inst.setState(prev, agents)
+inst.setState(state, agents)
+// 用固定步長推進到每個取樣點，模擬真實執行
+const step = 1 / 30
+let t = 0
+const off = document.createElement('canvas'); off.width = off.height = 120 * scale
+const octx = off.getContext('2d')
+for (let i = 0; i < n; i++) {
+  const target = n === 1 ? from : from + (to - from) * i / (n - 1)
+  // 至少畫一幀，t=0 的格子才不會空白
+  do { t += step; octx.setTransform(scale, 0, 0, scale, 0, 0); octx.clearRect(0, 0, 120, 120); inst.setState(state, agents); inst.frame(octx, t, step, cur ? { x: cur[0], y: cur[1] } : null) } while (t + step <= target)
+  const c = document.createElement('canvas'); c.width = c.height = 120 * scale
+  c.getContext('2d').drawImage(off, 0, 0)
+  const f = document.createElement('figure'); f.append(c)
+  const cap = document.createElement('figcaption'); cap.textContent = `${key} ${state} t=${t.toFixed(1)}s`; f.append(cap)
+  document.getElementById('row').append(f)
+}
+document.title = 'done'
+</script>

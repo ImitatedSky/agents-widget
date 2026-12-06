@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline'">
+<title>agents-orb</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; }
+  canvas { display: block; margin: 8px; width: 120px; height: 120px; cursor: pointer; transform-origin: 50% 50%; }
+  /* 滑鼠停著時慢慢呼吸；用 CSS transform 交給顯示卡合成，不重畫畫布 */
+  canvas.hover { animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.07) } }
+</style>
+<canvas id="c"></canvas>
+<script type="module" src="orb.js"></script>

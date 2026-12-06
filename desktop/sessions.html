@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>個別 session 通知</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  #frame { padding: 10px 14px 8px; }
+  .bar { display: flex; align-items: center; -webkit-app-region: drag; padding-bottom: 4px; }
+  .bar h1 { flex: 1; margin: 0; font-size: 13px; font-weight: 600; }
+  .x { -webkit-app-region: no-drag; width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+  .x:hover { color: var(--fg); background: var(--line-hi); }
+  /* 約 8 列高，再多就捲動，視窗不會越長越高 */
+  #list { max-height: 296px; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
+  #list::-webkit-scrollbar { width: 6px; }
+  #list::-webkit-scrollbar-thumb { background: var(--line-hi); border-radius: 3px; }
+  .switch { padding: 9px 0; border-top: 1px solid var(--line); }
+  .switch .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+  .switch.on .name { color: var(--fg); }
+  .ago { flex: none; font-size: 11px; color: var(--muted); }
+  .empty { padding: 12px 0; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+</style>
+<div id="frame" class="panel">
+  <div class="bar"><h1>個別 session 通知</h1><button class="x" id="close" title="關閉（Esc）">✕</button></div>
+  <p class="hint">色點是目前狀態：藍＝閒置、紫＝工作中、綠＝完成、紅＝要注意。</p>
+  <div id="list"></div>
+</div>
+<script type="module" src="sessions.js"></script>

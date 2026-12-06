@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file:">
+<title>agents-panel</title>
+<style>
+  :root { --fs: 12px;
+    --text: #d8d8d8; --title: #f0f0f0; --meta: #808080; --dim: #a0a0a0; --bg: rgba(30, 30, 46, 0.94);
+    --edge: rgba(90, 180, 255, 0.38); --edge-hi: rgba(90, 180, 255, 0.75); --attn: #FF5A6A;
+    --red: #FF6B7A; --green: #5CE695; --purple: #C89CFF; --agent: #B084FF; }
+  /* 亮色：白底卡片、深色字，狀態色壓深一階保持對比 */
+  :root[data-theme=light] {
+    --text: #2A303C; --title: #161B26; --meta: #6A7180; --dim: #5A6170; --bg: rgba(250, 251, 253, 0.97);
+    --edge: rgba(47, 111, 152, 0.35); --edge-hi: rgba(47, 111, 152, 0.75); --attn: #C23B4A;
+    --red: #C23B4A; --green: #1F7F52; --purple: #6E52BF; --agent: #6E52BF; }
+  html, body { margin: 0; background: transparent; overflow: hidden; user-select: none;
+    font: var(--fs)/1.45 "Segoe UI", "Microsoft JhengHei UI", sans-serif; color: var(--text); }
+  #root { display: flex; flex-direction: column; padding: 2px 8px; }
+  #root.down { flex-direction: column-reverse; } /* 角色在上方時清單緊貼角色 */
+  .card { box-sizing: border-box; width: 100%; background: var(--bg); border: 1px solid var(--edge);
+    border-radius: 10px; padding: 8px 12px; margin: 4px 0; cursor: pointer; }
+  .card:hover { border-color: var(--edge-hi); }
+  .card.attention { border: 2px solid var(--attn); }
+  /* 對白框：圓一點、離角色最近的那則有尖角指向角色中心（--tail 由 main 依角色位置給） */
+  .speech { position: relative; border-radius: 14px; }
+  #root:not(.down) #bubbles > .speech:last-child { margin-bottom: 12px; }
+  #root.down #bubbles > .speech:first-child { margin-top: 12px; }
+  #root:not(.down) #bubbles > .speech:last-child::before, #root:not(.down) #bubbles > .speech:last-child::after,
+  #root.down #bubbles > .speech:first-child::before, #root.down #bubbles > .speech:first-child::after {
+    content: ''; position: absolute; left: calc(var(--tail, 50%) - 8px - 9px); border: 9px solid transparent; }
+  #root:not(.down) #bubbles > .speech:last-child::before { top: 100%; border-top-color: var(--tip, var(--edge)); }
+  #root:not(.down) #bubbles > .speech:last-child::after { top: calc(100% - 1.5px); border-top-color: var(--bg); }
+  #root.down #bubbles > .speech:first-child::before { bottom: 100%; border-bottom-color: var(--tip, var(--edge)); }
+  #root.down #bubbles > .speech:first-child::after { bottom: calc(100% - 1.5px); border-bottom-color: var(--bg); }
+  .speech.attention { --tip: var(--attn); }
+  /* 工作中：紫色邊框緩慢呼吸，一眼看出哪個在跑；清單只開幾秒，動畫成本可忽略 */
+  .head { display: flex; align-items: center; gap: 6px; }
+  .title { flex: 1; font-weight: 600; color: var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .speech .title { color: hsl(var(--h, 140) 45% 74%); } /* 低飽和：分得出來但不花 */
+  :root[data-theme=light] .speech .title { color: hsl(var(--h, 140) 45% 34%); }
+  .meta { color: var(--meta); font-size: 0.85em; white-space: nowrap; }
+  .msg { margin-top: 9px; white-space: pre-wrap; word-break: break-word; }
+  .agent { color: var(--agent); font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 1em; }
+  .head .x { border: 0; background: none; padding: 0 0 0 4px; color: var(--meta); font-size: 0.85em; cursor: pointer; }
+  .head .x:hover { color: var(--title); }
+  .red { color: var(--red); font-weight: 700; } .green { color: var(--green); font-weight: 700; } .purple { color: var(--purple); }
+  .empty { color: var(--dim); cursor: default; }
+  .more { color: var(--meta); font-size: 0.85em; text-align: right; padding: 0 6px 4px; cursor: pointer; text-shadow: 0 0 3px #000; }
+  .more:hover { color: var(--title); }
+  .none { color: var(--dim); text-align: right; padding: 4px 6px 8px; text-shadow: 0 0 3px #000; cursor: default; }
+  .limits { display: flex; gap: 14px; cursor: default; padding: 6px 12px; color: var(--dim); font-size: 0.92em; }
+  .limits b { font-weight: 600; color: var(--title); }
+  /* 對話：雙擊角色，跟背景 session 一來一回；Claude 的話是角色說的對白框，使用者的話靠右 */
+  #root.chatting #list { display: none; }
+  #chat { display: flex; flex-direction: column; }
+  #chat[hidden] { display: none; }
+  #chatlog { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; padding: 4px 0; user-select: text; }
+  #chatlog::-webkit-scrollbar { width: 0; }
+  .say { max-width: 88%; padding: 7px 11px; border-radius: 14px; white-space: pre-wrap; word-break: break-word; }
+  .say.claude { align-self: flex-start; background: var(--bg); border: 1px solid var(--edge); border-bottom-left-radius: 4px; }
+  .say.me { align-self: flex-end; background: linear-gradient(rgba(90, 180, 255, 0.22), rgba(90, 180, 255, 0.22)), var(--bg); /* 藍色疊在泡泡底色上，跟著「泡泡不透明度」，亮背景也看得清 */ color: var(--title); border-bottom-right-radius: 4px; }
+  .say.err { align-self: flex-start; color: var(--red); background: var(--bg); border: 1px solid var(--attn); }
+  .say.busy { color: var(--purple); animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .4; } }
+  .chatin { display: flex; align-items: flex-end; gap: 6px; margin: 6px 0 12px; cursor: text; border-color: var(--edge-hi); }
+  .chatin textarea { flex: 1; resize: none; border: 0; outline: none; background: none; color: var(--title); font: inherit; padding: 0; max-height: 8.7em; overflow-y: auto; }
+  .chatin textarea::-webkit-scrollbar { width: 0; }
+  .say code { font-family: Consolas, monospace; font-size: 0.92em; padding: 0 4px; border-radius: 4px; background: rgba(127, 127, 127, 0.18); }
+  .say pre { margin: 4px 0; padding: 6px 8px; border-radius: 6px; background: rgba(127, 127, 127, 0.15); font: 0.9em Consolas, monospace; white-space: pre-wrap; }
+  .say img { display: block; max-width: 100%; max-height: 140px; border-radius: 8px; margin-bottom: 4px; }
+  #cimgs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  #cimgs:empty { display: none; }
+  #cimgs img { height: 52px; border-radius: 8px; border: 1px solid var(--edge-hi); cursor: pointer; }
+  #cimgs img:hover { opacity: .6; }
+  #chat.drop .chatin { border-color: var(--green); }
+  .chatin:has(+ #climits:not(:empty)) { margin-bottom: 4px; } /* 下面有用量時，輸入框和用量貼近 */
+  #climits .limits { gap: 0; margin: 0 4px 12px; justify-content: flex-end; padding: 0; font: 0.95em "Cascadia Mono", Consolas, monospace; }
+  #climits .pct { color: var(--purple); cursor: default; }
+  #climits .model { color: #5AD4E6; cursor: default; } /* 跟 status line 的模型同為青色 */
+  #climits .sep { color: var(--meta); white-space: pre; }
+  .chatin textarea::placeholder { color: var(--meta); }
+  .chatin button { border: 0; background: none; color: var(--meta); cursor: pointer; font-size: 1em; padding: 0 2px; }
+  .chatin button:hover { color: var(--title); }
+</style>
+<div id="root"><div id="bubbles"></div><div id="list" hidden></div>
+  <div id="chat" hidden><div id="chatlog"></div><div id="cimgs"></div>
+    <div class="card chatin"><textarea id="cq" rows="1" placeholder="跟 Claude 說…" spellcheck="false"></textarea><button id="cterm" title="在終端機看完整對話">⧉</button></div>
+    <div id="climits"></div>
+  </div>
+</div>
+<script type="module" src="panel.js"></script>

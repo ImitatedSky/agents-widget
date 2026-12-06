@@ -1,0 +1,1 @@
+{ "name": "agents-widget", "version": "0.1.0", "license": "MIT", "description": "Desktop mascot for Claude Code: shows every session's status and pops a speech bubble when a turn or background agent finishes" }

@@ -1,0 +1,6 @@
+node_modules/
+# 本機 Claude Code 工具設定（openspec 指令等），不屬於產品
+.claude/
+# 建置產物
+*.exe
+*.log
