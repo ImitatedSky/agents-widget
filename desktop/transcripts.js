@@ -71,8 +71,8 @@ function summarize(text, done) {
   if (!text) return done('回合結束')
   const t0 = Date.now()
   const p = execFile(process.env.AGENTS_WIDGET_CLAUDE || 'claude',
-    ['-p', '--model', 'haiku', '--no-session-persistence', '--tools', '', '--safe-mode', '--strict-mcp-config'],
-    { timeout: 60000, windowsHide: true, shell: true }, // Windows 的 claude 是 claude.cmd，不經 shell 執行不到；參數固定、內容走 stdin
+    ['-p', '--model', 'haiku', '--no-session-persistence', '--tools', '""', '--safe-mode', '--strict-mcp-config'],
+    { timeout: 60000, windowsHide: true, shell: true }, // Windows 的 claude 是 claude.cmd，不經 shell 執行不到；shell 會吃掉空字串，所以 --tools 傳 '""'
     (err, out, stderr) => {
       if (err || !out.trim()) logFail(err, out, stderr, Date.now() - t0)
       done(!err && out.trim() ? out.trim() : rawSummary(text))
