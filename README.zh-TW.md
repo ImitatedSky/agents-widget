@@ -1,6 +1,7 @@
 # agents-widget
 
 <p align="center"><img width="160" alt="agents-widget" src="https://github.com/user-attachments/assets/26217b2c-adf1-47b3-94d0-c2f8804e354f" /></p>
+
 [English](README.md) | 繁體中文
 
 [Claude Code](https://claude.com/claude-code) 的桌面角色。顯示每個對話在做什麼，回合結束時冒泡泡通知；你可以去做別的事，Claude 需要你時再回來。
