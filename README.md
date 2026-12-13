@@ -1,5 +1,6 @@
 # agents-widget
 
+<p align="center"><img width="160" alt="agents-widget" src="https://github.com/user-attachments/assets/26217b2c-adf1-47b3-94d0-c2f8804e354f" /></p>
 English | [繁體中文](README.zh-TW.md)
 
 A desktop mascot for [Claude Code](https://claude.com/claude-code). It shows what every session is doing and pops a speech bubble when a turn finishes, so you can work elsewhere and come back when Claude needs you.
