@@ -467,10 +467,13 @@ const BG = 'agents-widget-bg', BG_FILE = path.join(DIR, 'bg-session.txt'), CHAT_
 const BG_CWD = (() => { try { return fs.realpathSync(path.join(here, '..')) } catch { return os.homedir() } })()
 // 對話：雙擊角色，在角色旁用泡泡跟背景 session 來回聊（用泡泡面板，不另開視窗）；完整內容（工具呼叫等）到終端機看
 let chatOpen = false, chatLog = readJson(CHAT_FILE) || []
-// 背景 session 用的模型：從上一次回覆的 modelUsage 取，顯示在對話輸入框下面
-const BG_MODEL_FILE = path.join(DIR, 'bg-model.txt')
-let bgModel = readText('bg-model.txt')
-const chatState = () => ({ log: chatLog.slice(-20), busy: bgBusy, model: bgModel || readJson(CLAUDE_SETTINGS)?.model }) // 角色旁放最近 20 則，更早的到終端機看
+// 背景 session 用的模型：從上一次回覆的 modelUsage 取，顯示在對話輸入框下面。
+// 連同當時 settings 的 model 一起記；使用者之後改了 settings，下一則會用新模型，就改顯示 settings 的值
+const BG_MODEL_FILE = path.join(DIR, 'bg-model.json')
+let bgModel = readJson(BG_MODEL_FILE) // { id, setting }
+const settingsModel = () => readJson(CLAUDE_SETTINGS)?.model
+const shownModel = () => { const s = settingsModel(); return bgModel?.id && bgModel.setting === s ? bgModel.id : s }
+const chatState = () => ({ log: chatLog.slice(-20), busy: bgBusy, model: shownModel() }) // 角色旁放最近 20 則，更早的到終端機看
 function openQuick() {
   if (chatOpen) return setChat(false)
   if (listOpen) setList(false)
@@ -548,7 +551,7 @@ function runBg() {
     try { j = JSON.parse(raw) } catch {}
     // modelUsage 可能有好幾個模型（子任務會用小模型），花最多的那個是主模型
     const m = Object.entries(j?.modelUsage ?? {}).sort((a, b) => (b[1].costUSD ?? 0) - (a[1].costUSD ?? 0))[0]?.[0]
-    if (m && m !== bgModel) { bgModel = m; write(BG_MODEL_FILE, m) }
+    if (m) { bgModel = { id: m, setting: settingsModel() }; write(BG_MODEL_FILE, JSON.stringify(bgModel)) }
     const out = j ? String(j.result ?? '') : raw
     if (!err && j?.is_error) err = new Error(out || j.subtype)
     if (err) {
