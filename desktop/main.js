@@ -468,11 +468,11 @@ const BG_CWD = (() => { try { return fs.realpathSync(path.join(here, '..')) } ca
 // 對話：雙擊角色，在角色旁用泡泡跟背景 session 來回聊（用泡泡面板，不另開視窗）；完整內容（工具呼叫等）到終端機看
 let chatOpen = false, chatLog = readJson(CHAT_FILE) || []
 // 背景 session 用的模型：從上一次回覆的 modelUsage 取，顯示在對話輸入框下面。
-// 連同當時 settings 的 model 一起記；使用者之後改了 settings，下一則會用新模型，就改顯示 settings 的值
+// 連同當時 settings 的 model 一起記；使用者之後改了 settings，下一則會用新模型，改顯示 status line 最近一次的模型 id（跟 status line 一致）
 const BG_MODEL_FILE = path.join(DIR, 'bg-model.json')
 let bgModel = readJson(BG_MODEL_FILE) // { id, setting }
 const settingsModel = () => readJson(CLAUDE_SETTINGS)?.model
-const shownModel = () => { const s = settingsModel(); return bgModel?.id && bgModel.setting === s ? bgModel.id : s }
+const shownModel = () => { const s = settingsModel(); return bgModel?.id && bgModel.setting === s ? bgModel.id : readJson(path.join(DIR, 'usage.json'))?.model || s }
 const chatState = () => ({ log: chatLog.slice(-20), busy: bgBusy, model: shownModel() }) // 角色旁放最近 20 則，更早的到終端機看
 function openQuick() {
   if (chatOpen) return setChat(false)

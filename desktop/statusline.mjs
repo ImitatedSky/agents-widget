@@ -51,7 +51,7 @@ function saveUsage(input) {
     .map(k => ({ kind: k, percentUsed: rl[k].used_percentage, resetsAt: ms(rl[k].resets_at) }))
   if (!rateLimits.length) return
   const dir = process.env.AGENTS_WIDGET_DIR || path.join(os.homedir(), '.claude', 'agents-widget')
-  try { fs.writeFileSync(path.join(dir, 'usage.json'), JSON.stringify({ at: Date.now(), rateLimits })) } catch {}
+  try { fs.writeFileSync(path.join(dir, 'usage.json'), JSON.stringify({ at: Date.now(), rateLimits, model: input.model?.id })) } catch {}
 }
 
 let raw = ''
