@@ -45,6 +45,17 @@ function findTranscript(projects, id) {
   return ''
 }
 
+// 對話最後一則回覆用的模型；只讀檔尾 256KB，長對話也不用整檔讀
+export function lastModel(id, home = HOME) {
+  const f = findTranscript(path.join(home, 'projects'), id)
+  if (!f) return ''
+  try {
+    const fd = fs.openSync(f, 'r'), size = fs.fstatSync(fd).size, n = Math.min(size, 262144), buf = Buffer.alloc(n)
+    fs.readSync(fd, buf, 0, n, size - n); fs.closeSync(fd)
+    return [...buf.toString('utf8').matchAll(/"model":"(claude-[^"]+)"/g)].at(-1)?.[1] || ''
+  } catch { return '' }
+}
+
 function rawSummary(text) {
   const lines = text.replace(/[{}`*#]/g, '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 2)
   return lines.map(s => (s.length > 60 ? s.slice(0, 60) + '…' : s)).join('\n') || '回合結束'

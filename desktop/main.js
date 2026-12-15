@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { scanTranscripts } from './transcripts.js'
+import { scanTranscripts, lastModel } from './transcripts.js'
 import { enableStatusLine, disableStatusLine, ourStatusLine } from './statusline-config.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -69,7 +69,7 @@ let sessions = []
 const seen = new Map(), acked = new Map() // 已冒過泡泡的 seq／使用者看過的 seq
 let first = true, listOpen = false, listClosedAt = 0
 let orb, panel, settingsWin, sessionsWin, tray, skinNames = []
-let lastOrbState = '', lastPanelData = '', lastLimits = '', lastModel = ''
+let lastOrbState = '', lastPanelData = '', lastLimits = '', lastShown = ''
 // 結束程式時視窗會先銷毀，計時器與 IPC 可能還會再跑一輪；碰視窗前都先確認還活著
 const alive = w => !!w && !w.isDestroyed()
 const send = (w, ch, ...a) => { if (alive(w)) w.webContents.send(ch, ...a) }
@@ -153,7 +153,7 @@ function refresh() {
   if (limits !== lastLimits) { lastLimits = limits; send(panel, 'limits', JSON.parse(limits)) }
   // 模型標籤：status line 或 settings 換模型時跟著更新（不必等使用者重開對話）
   const sm = shownModel()
-  if (sm !== lastModel) { lastModel = sm; send(panel, 'chat', chatState()) }
+  if (sm !== lastShown) { lastShown = sm; send(panel, 'chat', chatState()) }
 }
 
 function bubble(x) {
@@ -552,8 +552,8 @@ function runBg() {
     const looking = chatOpen
     let j = null
     try { j = JSON.parse(raw) } catch {}
-    // modelUsage 可能有好幾個模型（子任務會用小模型），花最多的那個是主模型
-    const m = Object.entries(j?.modelUsage ?? {}).sort((a, b) => (b[1].costUSD ?? 0) - (a[1].costUSD ?? 0))[0]?.[0]
+    // 從對話紀錄讀最後一則回覆的模型；modelUsage 還含 auto 模式分類器等其他模型，挑最貴的會挑錯
+    const m = lastModel(id)
     if (m) { bgModel = { id: m, setting: settingsModel() }; write(BG_MODEL_FILE, JSON.stringify(bgModel)) }
     const out = j ? String(j.result ?? '') : raw
     if (!err && j?.is_error) err = new Error(out || j.subtype)
