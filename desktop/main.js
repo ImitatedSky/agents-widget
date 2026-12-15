@@ -69,7 +69,7 @@ let sessions = []
 const seen = new Map(), acked = new Map() // 已冒過泡泡的 seq／使用者看過的 seq
 let first = true, listOpen = false, listClosedAt = 0
 let orb, panel, settingsWin, sessionsWin, tray, skinNames = []
-let lastOrbState = '', lastPanelData = '', lastLimits = ''
+let lastOrbState = '', lastPanelData = '', lastLimits = '', lastModel = ''
 // 結束程式時視窗會先銷毀，計時器與 IPC 可能還會再跑一輪；碰視窗前都先確認還活著
 const alive = w => !!w && !w.isDestroyed()
 const send = (w, ch, ...a) => { if (alive(w)) w.webContents.send(ch, ...a) }
@@ -151,6 +151,9 @@ function refresh() {
   const src = [...sessions.map(x => x.usage), readJson(path.join(DIR, 'usage.json'))].filter(u => u?.rateLimits?.length)
   const limits = JSON.stringify(settings.usage ? src.sort((a, b) => b.at - a.at)[0]?.rateLimits ?? [] : [])
   if (limits !== lastLimits) { lastLimits = limits; send(panel, 'limits', JSON.parse(limits)) }
+  // 模型標籤：status line 或 settings 換模型時跟著更新（不必等使用者重開對話）
+  const sm = shownModel()
+  if (sm !== lastModel) { lastModel = sm; send(panel, 'chat', chatState()) }
 }
 
 function bubble(x) {
