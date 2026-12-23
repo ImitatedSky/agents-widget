@@ -40,6 +40,9 @@ app.disableHardwareAcceleration()
 app.commandLine.appendSwitch('in-process-gpu')
 app.commandLine.appendSwitch('enable-features', 'NetworkServiceInProcess2')
 
+// 拿掉 Electron 預設選單：它的 Ctrl +/- 會縮放頁面，但視窗大小是固定算好的，縮了版面會跑掉
+Menu.setApplicationMenu(null)
+
 // --- 單一實例；--ensure：mod 每個 session 開頭叫一次，已在跑就結束，否則另起一份後立刻結束，不讓 mod 等 ---
 if (!app.requestSingleInstanceLock()) app.exit(0)
 else if (process.argv.includes('--ensure')) {
@@ -54,6 +57,7 @@ process.on('uncaughtException', e => logFile(e))
 
 // 不讓任何視窗被導到別的頁面或開新視窗：外觀是任意 JS，導走後新頁面仍有 preload 的 api
 app.on('web-contents-created', (_, wc) => {
+  wc.on('did-finish-load', () => wc.setZoomLevel(0)) // 縮放值會存檔，舊版縮過的要還原
   wc.on('will-navigate', e => e.preventDefault())
   wc.setWindowOpenHandler(() => ({ action: 'deny' }))
 })
