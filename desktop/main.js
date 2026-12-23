@@ -1,6 +1,6 @@
 // agents-widget 桌面程式（Electron main）：讀 ~/.claude/agents-widget/sessions/*.json，驅動角色、泡泡、清單。
 // 角色視窗（orb）一直在畫；泡泡與清單（panel）、設定（settings）只在有內容時存在，不跑動畫。
-import { app, BrowserWindow, ipcMain, screen, Menu, Tray, nativeImage } from 'electron'
+import { app, BrowserWindow, ipcMain, screen, shell, Menu, Tray, nativeImage } from 'electron'
 import { spawn, execFile } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -525,6 +525,11 @@ ipcMain.on('chat-send', (_, text, images) => {
   bgQueue.push(images.length ? `${text}\n\n附圖（用 Read 讀）：\n${images.join('\n')}`.trim() : text)
   chatPush('user', text, images)
   if (!bgBusy) runBg()
+})
+// 對話裡的連結交給系統瀏覽器；回覆可能夾帶外部文字，這裡再檢查一次，只開 http／https
+ipcMain.on('open-link', (_, url) => {
+  let u; try { u = new URL(url) } catch { return }
+  if (u.protocol === 'http:' || u.protocol === 'https:') shell.openExternal(u.href).catch(e => logFile('開連結失敗', e))
 })
 ipcMain.on('chat-close', () => { if (chatOpen) setChat(false) }) // 對話 1 分鐘沒動作
 ipcMain.on('chat-terminal',() => { const bg = readText('bg-session.txt'); openTerminal(bg ? ['--resume', bg] : []) })

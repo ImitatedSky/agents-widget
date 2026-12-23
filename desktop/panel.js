@@ -1,10 +1,9 @@
 // 泡泡與 session 清單。視窗高度跟著內容走，沒內容時 main 會把視窗藏起來，不擋桌面點擊
+import { el, md } from './markdown.js'
 const root = document.getElementById('root')
 const bubbles = document.getElementById('bubbles')
 const list = document.getElementById('list')
 let sessions = [], limits = []
-
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
 
 // {red:…}{green:…}{purple:…} → 上色（用 textContent，通知內容不當 HTML 解析）
 function markup(msg) {
@@ -94,23 +93,6 @@ api.on('clear-bubbles', () => bubbles.replaceChildren())
 const chat = document.getElementById('chat'), chatlog = document.getElementById('chatlog'), cq = document.getElementById('cq')
 const fileUrl = f => 'file:///' + encodeURI(f.replace(/\\/g, '/'))
 const img = f => { const i = el('img'); i.src = fileUrl(f); return i }
-// Claude 回覆的 Markdown 只處理常見幾種：```程式區塊```、# 標題、- 清單、**粗體**、`code`。
-// 全用 DOM 節點組，不用 innerHTML，回覆內容不會被當 HTML 執行
-function inline(s) {
-  return s.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).map((p, i) =>
-    i % 2 === 0 ? p : p[0] === '`' ? el('code', null, p.slice(1, -1)) : el('b', null, p.slice(2, -2)))
-}
-function md(text) {
-  return text.split(/^```[^\n]*\n?/m).flatMap((part, i) => {
-    if (i % 2) return [el('pre', null, part.replace(/\n$/, ''))] // 沒收尾的區塊也照樣顯示
-    return part.split('\n').flatMap((line, j) => {
-      const h = line.match(/^#{1,6}\s+(.*)/)
-      const li = line.match(/^(\s*)[-*]\s+(.*)/)
-      const out = h ? [el('b', null, h[1])] : li ? [li[1] + '• ', ...inline(li[2])] : inline(line)
-      return j ? ['\n', ...out] : out
-    })
-  })
-}
 function renderChat({ log, busy, model }) {
   if (model !== chatModel) { chatModel = model; fillLimits() }
   chatlog.replaceChildren(...log.map(m => {
