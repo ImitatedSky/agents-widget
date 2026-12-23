@@ -1,0 +1,8 @@
+{
+  "productName": "agents-widget",
+  "version": "0.0.0",
+  "identifier": "io.github.imitatedsky.agents-widget.prototype",
+  "build": { "frontendDist": "../desktop" },
+  "app": { "windows": [] },
+  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+}
