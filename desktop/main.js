@@ -549,6 +549,7 @@ function openTerminal(args) {
 // 背景 session：第一次用新的 session id，之後都 --resume 同一個，記在 bg-session.txt。
 // 回覆寫進對話視窗；視窗沒開著（或不在前面）才冒泡泡，點泡泡開對話視窗
 let bgBusy = false
+const BG_MAX_MIN = 60 // 派多個 agents 常超過 10 分鐘；留上限是怕 claude 卡死時對話永遠不能用
 function runBg() {
   if (!bgQueue.length) return
   const text = bgQueue.splice(0).join('\n\n')
@@ -556,7 +557,7 @@ function runBg() {
   bgBusy = true
   send(panel, 'chat', chatState())
   // -p 不能跳權限詢問：用 auto 模式（分類器放行安全的動作），否則改檔、跑指令全被擋
-  execFile(CLAUDE_EXE, ['-p', text, old ? '--resume' : '--session-id', id, '--permission-mode', 'auto', '--add-dir', IMG_DIR, '--output-format', 'json'], { cwd: BG_CWD, windowsHide: true, timeout: 10 * 60e3, maxBuffer: 16e6 }, (err, raw, stderr) => {
+  const p = execFile(CLAUDE_EXE, ['-p', text, old ? '--resume' : '--session-id', id, '--permission-mode', 'auto', '--add-dir', IMG_DIR, '--output-format', 'json'], { cwd: BG_CWD, windowsHide: true, timeout: BG_MAX_MIN * 60e3, maxBuffer: 16e6 }, (err, raw, stderr) => {
     bgBusy = false
     const looking = chatOpen
     let j = null
@@ -568,7 +569,9 @@ function runBg() {
     if (!err && j?.is_error) err = new Error(out || j.subtype)
     if (err) {
       logFile('背景 session 失敗', err.code, String(stderr).slice(0, 500))
-      const why = String(stderr || err.message).trim().slice(0, 300)
+      const timedOut = err.killed && !err.code // 輸出太大也會 killed，但那時有 code
+      const why = timedOut ? `超過 ${BG_MAX_MIN} 分鐘，已中斷。做到一半的內容都在，按 ⧉ 到終端機接著做`
+        : String((j?.is_error && out) || stderr || err.message).trim().slice(0, 300)
       chatPush('error', why)
       if (!looking) bgBubble(`{red:失敗}\n${why.slice(0, 120)}`, 'attention')
     } else {
@@ -579,6 +582,7 @@ function runBg() {
     }
     runBg() // 回覆期間打的話接著送
   })
+  p.stdin?.end() // 不關的話 claude 會等 3 秒 stdin，還印一句警告蓋掉真正的錯誤
 }
 function bgBubble(msg, status) {
   bubble({ id: BG, title: 'agents-widget', msg, status })
